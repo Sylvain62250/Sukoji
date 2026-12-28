@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sukoji</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#17243d">
+<meta name="claude:search" content="Jeu d’entraînement au Sukoji en français, un jeu de nombres croisés. On remplit chaque suite de cases blanches avec les chiffres de 1 à sa longueur, avec trois niveaux de difficulté et des grilles générées à volonté.">
+<style>
+:root{color-scheme:light;--bg:#eef2f7;--ink:#17243d;--case:#fff;--rond:#17243d;--rt:#fff;--z0:#ffd9a8;--z1:#bfe3c6;--z2:#d8cdf4;--sel:#e0482f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#131a29;--ink:#e8edf7;--case:#222c42;--rond:#e8edf7;--rt:#131a29;--z0:#6b4a24;--z1:#285239;--z2:#47396f;--sel:#ff7a5f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#131a29;--ink:#e8edf7;--case:#222c42;--rond:#e8edf7;--rt:#131a29;--z0:#6b4a24;--z1:#285239;--z2:#47396f;--sel:#ff7a5f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:380px;margin:auto;padding:16px;text-align:center}
+h1{margin:0 0 12px;font-size:1.6rem}
+button{font:inherit;color:var(--ink);background:var(--case);border:2px solid transparent;border-radius:8px;padding:8px 12px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sel)}
+button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+#g{display:grid;gap:2px;background:#000;border:2px solid #000}
+#g button{aspect-ratio:1;min-width:0;padding:0;border-radius:0;font-size:1.3rem;font-weight:700;border-width:3px}
+#g button.f{font-weight:900}
+#g button:not(.f){font-weight:300}
+#g button.a{background:var(--z0)}
+#g button.s{border-color:var(--sel);background:var(--z0)}
+#g button.e{color:#d3121f;background:#ffd5d5}
+#g button.h{background:#7c3fd6;color:#fff}
+#g button{position:relative}
+.nt{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;font-size:.6rem;line-height:1;font-weight:600;pointer-events:none}
+.nt i{font-style:normal}.nt .ko{color:#d3121f;background:#ffd5d5;border-radius:2px;padding:0 1px}
+#pad button.on{background:var(--ink);color:var(--bg)}
+#pad button.bl{background:#a9d8ff;color:#17243d}
+#boite{position:relative}
+#bravo{position:absolute;inset:0;z-index:2;margin:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(200,242,204,.82);border:8px solid #90e09a;border-radius:8px;color:#17243d;font-size:1.4rem;font-weight:700}
+#bravo[hidden]{display:none}
+#g button.x{background:#000;cursor:default}
+#pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+#pad button{font-size:1.3rem;padding:10px 0}
+#pad button:disabled{opacity:.3}
+#msg{min-height:3em;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Sukoji</h1>
+<div class="row" id="niv"></div>
+<div id="boite"><p id="bravo" role="status" hidden></p>
+<div id="g"></div></div>
+<div class="row" id="modes"><button data-m="chiffre" aria-pressed="true">Chiffre</button><button data-m="note" aria-pressed="false">Note</button></div>
+<div id="pad"></div>
+<div class="row"><button id="v">Vérifier</button><button id="h">Indice</button><button id="n">Nouvelle grille</button></div>
+<p id="msg" role="status"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const N={Facile:{n:6,noir:.14,plus:.1},Moyen:{n:7,noir:.14,plus:0},Difficile:{n:9,noir:.14,plus:0}};
+const melange=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function series(noir,n){
+ const S=[];
+ for(const v of[0,1])for(let a=0;a<n;a++){let s=[];for(let b=0;b<=n;b++){const i=v?b*n+a:a*n+b;if(b<n&&!noir[i])s.push(i);else{if(s.length>1)S.push(s);s=[]}}}
+ return S;
+}
+function resoudre(S,depart,max,hasard){
+ const g=[...depart],de=g.map(()=>[]),libre=S.map(s=>(2<<s.length)-2);
+ S.forEach((s,k)=>s.forEach(i=>de[i].push(k)));
+ for(let k=0;k<S.length;k++)for(const i of S[k])if(g[i])libre[k]&=~(1<<g[i]);
+ let nb=0,noeuds=0,res=null;
+ (function f(){
+  if(++noeuds>20000)return;
+  let best=-1,bm=0,bc=99;
+  for(let i=0;i<g.length;i++){if(g[i]!==0||!de[i].length)continue;
+   let m=1022;for(const k of de[i])m&=libre[k];
+   let c=0;for(let x=m;x;x&=x-1)c++;
+   if(c<bc){best=i;bm=m;bc=c;if(c<2)break}}
+  if(best<0){nb++;res=[...g];return}
+  const d=[1,2,3,4,5,6,7,8,9].filter(v=>bm>>v&1);
+  for(const v of hasard?melange(d):d){
+   g[best]=v;for(const k of de[best])libre[k]&=~(1<<v);
+   f();
+   g[best]=0;for(const k of de[best])libre[k]|=1<<v;
+   if(nb>=max||noeuds>20000)return;
+  }
+ })();
+ return{nb,res,coupe:noeuds>20000};
+}
+function generer({n,noir:taux,plus}){
+ for(;;){
+  const noir=Array(n*n).fill(false);
+  melange([...noir.keys()]).slice(0,Math.round(n*n*taux)).forEach(i=>noir[i]=true);
+  const S=series(noir,n),dans=new Set(S.flat());
+  noir.forEach((b,i)=>{if(!dans.has(i))noir[i]=true});
+  if(noir.filter(Boolean).length>n*n*.45)continue;
+  const sol=resoudre(S,noir.map(b=>b?-1:0),1,true).res;
+  if(!sol)continue;
+  const g=[...sol],blanches=melange([...dans]);
+  for(const i of blanches){g[i]=0;const r=resoudre(S,g,2);if(r.nb!==1||r.coupe)g[i]=sol[i]}
+  melange(blanches.filter(i=>!g[i])).slice(0,Math.round(blanches.length*plus)).forEach(i=>g[i]=sol[i]);
+  return{n,S,sol,g};
+ }
+}
+function indice(val,S,n){
+ const H=s=>s[1]-s[0]===1;
+ const nom=s=>H(s)?`la série en ligne ${(s[0]/n|0)+1}`:`la série en colonne ${s[0]%n+1}`;
+ const ici=i=>`ligne ${(i/n|0)+1}, colonne ${i%n+1}`;
+ const de=val.map((_,i)=>S.filter(s=>s.includes(i)));
+ const c=val.map((v,i)=>{if(v||!de[i].length)return null;const d=new Set();
+  for(let x=1;x<=Math.min(...de[i].map(s=>s.length));x++)if(!de[i].some(s=>s.some(j=>val[j]===x)))d.add(x);return d});
+ const vus=[];
+ const rendre=(i,v,titre,txt)=>({i,v,txt:(vus.length?`D’abord, ${vus.join(" puis ")}. Ensuite : `:"")+`${titre} (case ${ici(i)}). ${txt}`});
+ const retire=(cases,vals)=>{let ok=false;for(const j of cases)if(c[j])for(const x of vals)if(c[j].delete(x))ok=true;return ok};
+ const libres=s=>s.filter(j=>c[j]);
+ const reste=s=>s.map((_,k)=>k+1).filter(x=>!s.some(j=>val[j]===x));
+ const elimine=()=>{
+  for(const k of[2,3])for(const s of S){const l=libres(s);if(l.length<=k)continue;
+   const combos=(d,a)=>a.length===k?[a]:l.slice(d).flatMap((j,t)=>combos(d+t+1,[...a,j]));
+   for(const g of combos(0,[])){const u=[...new Set(g.flatMap(j=>[...c[j]]))];
+    if(u.length===k&&retire(l.filter(j=>!g.includes(j)),u))return`${k<3?"paire nue":"triplet nu"} dans ${nom(s)} : les chiffres ${u.join(", ")} sont réservés à ${k} cases, retire-les des autres`}}
+  for(const s of S){const l=libres(s),r=reste(s);
+   for(const a of r)for(const b of r){if(a>=b)continue;const g=l.filter(j=>c[j].has(a)||c[j].has(b));
+    if(g.length!==2)continue;let ok=false;for(const j of g)for(const x of[...c[j]])if(x!==a&&x!==b){c[j].delete(x);ok=true}
+    if(ok)return`paire cachée dans ${nom(s)} : ${a} et ${b} ne tiennent que dans deux cases, qui ne peuvent rien contenir d’autre`}}
+  for(let x=1;x<=9;x++){const P=S.map(s=>({s,g:s.filter(j=>c[j]?.has(x))})).filter(o=>o.g.length===2);
+   for(const A of P)for(const B of P){if(A===B||H(A.s)!==H(B.s))continue;
+    const T=A.g.map((j,k)=>de[j].find(s=>H(s)!==H(A.s)&&s.includes(B.g[k])));
+    if(T.every(Boolean)&&retire(T.flat().filter(j=>!A.g.includes(j)&&!B.g.includes(j)),[x]))return`X-Wing sur le ${x} avec ${nom(A.s)} et ${nom(B.s)} : élimine-le des séries qui les croisent`}}
+  return null;
+ };
+ for(;;){
+  let i=c.findIndex(d=>d&&d.size===1);
+  if(i>=0)return rendre(i,[...c[i]][0],"Candidat unique","Regarde les chiffres déjà présents dans ses séries et la longueur de celles-ci : un seul chiffre reste possible.");
+  for(const s of S)for(const x of reste(s)){const g=s.filter(j=>c[j]?.has(x));
+   if(g.length===1)return rendre(g[0],x,"Singleton caché",`Dans ${nom(s)}, un des chiffres manquants n’a qu’une place possible : celle-ci.`)}
+  for(let x=1;x<=9;x++){
+   const seules=h=>val.map((_,j)=>j).filter(j=>de[j].length===1&&H(de[j][0])===h);
+   const nb=h=>S.filter(s=>H(s)===h&&s.length>=x).length;
+   const A=seules(true),B=seules(false),mis=l=>l.filter(j=>val[j]===x).length;
+   const besoin=nb(true)-nb(false)-mis(A)+mis(B),g=(besoin>0?A:B).filter(j=>c[j]?.has(x));
+   if(besoin&&g.length===Math.abs(besoin))return rendre(g[0],x,"Décompte des cases isolées",`Compte les séries en ligne et en colonne assez longues pour contenir un ${x} : le déséquilibre se règle dans les cases isolées.`)}
+  const t=elimine();
+  if(!t)break;
+  vus.push(t);
+ }
+ let i=-1;c.forEach((d,j)=>{if(d&&(i<0||d.size<c[i].size))i=j});
+ return{i,txt:`Aucune technique connue ne suffit ici. Pars de la case ${ici(i)} (${c[i].size} candidats : ${[...c[i]].join(", ")}) et teste une hypothèse.`};
+}
+let niv="Facile",sol,fix,val,S,n,sel,t0,fini,aide;
+let st={};try{st=JSON.parse(localStorage.getItem("sukoji"))||{}}catch(e){}
+const msg=t=>$("msg").textContent=t;
+function nouvelle(){
+ let g;({n,S,sol,g}=generer(N[niv]));
+ val=g;$("bravo").hidden=true;err=new Set();ind=-1;notes=g.map(()=>new Set());errN=new Set();fix=new Set(g.map((v,i)=>v>0?i:-1).filter(i=>i>=0));
+ sel=val.indexOf(0);t0=Date.now();fini=false;aide=false;
+ msg("");dessine();
+}
+let err=new Set(),ind=-1,mode="chiffre",notes=[],errN=new Set();
+function dessine(){
+ const g=$("g");g.innerHTML="";g.style.gridTemplateColumns=`repeat(${n},1fr)`;
+ val.forEach((v,i)=>{const b=document.createElement("button");b.textContent=v>0?v:"";
+  if(v<0){b.className="x";b.disabled=true;b.setAttribute("aria-label","Case noire")}
+  else{b.setAttribute("aria-label",`Ligne ${(i/n|0)+1}, colonne ${i%n+1} : ${v||"vide"}`);
+   const amie=S.some(s=>s.includes(i)&&s.includes(sel));
+   b.className=(i===ind?"h ":"")+(err.has(i)?"e ":"")+(fix.has(i)?"f ":"")+(i===sel?"s":amie?"a":"");b.onclick=()=>{sel=i;dessine()}}
+  if(v===0&&notes[i].size){const z=document.createElement("span");z.className="nt";
+   for(let x=1;x<=9;x++){const e=document.createElement("i");if(notes[i].has(x)){e.textContent=x;if(errN.has(i+":"+x))e.className="ko"}z.append(e)}
+   b.append(z);b.setAttribute("aria-label",b.getAttribute("aria-label")+", notes "+[...notes[i]].sort().join(" "))}
+  g.append(b)});
+ [...$("pad").children].forEach((b,k)=>{const on=val[sel]===k+1;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);const nt=mode==="note"&&val[sel]===0&&notes[sel].has(k+1);b.classList.toggle("bl",nt);if(nt)b.setAttribute("aria-pressed",true)});
+}
+function pose(x){
+ if(fini||sel<0||fix.has(sel))return;
+ if(x&&val[sel]===x)x=0;
+ if(mode==="note"&&x){if(val[sel])return;notes[sel].has(x)?notes[sel].delete(x):notes[sel].add(x);errN.delete(sel+":"+x);dessine();return}
+ if(!x&&!val[sel]){notes[sel].clear();for(const k of[...errN])if(k.startsWith(sel+":"))errN.delete(k)}
+ val=val.map((v,i)=>i===sel?x:v);err.delete(sel);ind=-1;
+ if(val.every((v,i)=>v===sol[i])){
+  fini=true;const t=Math.round((Date.now()-t0)/1000),r=st[niv]||{n:0};
+  r.n++;if(!aide&&(!r.t||t<r.t))r.t=t;st[niv]=r;
+  try{localStorage.setItem("sukoji",JSON.stringify(st))}catch(e){}
+  
+  $("bravo").textContent=`Bien joué ! Tu as fini la grille en ${t/60|0} min ${t%60} s, mais Sylvain a forcément fait mieux, mwhahahaha !`;$("bravo").hidden=false;msg("");
+ }else msg("");
+ dessine();
+}
+for(let n=1;n<=9;n++){const b=document.createElement("button");b.textContent=n<10?n:"⌫";if(n>9)b.setAttribute("aria-label","Effacer");b.onclick=()=>pose(n<10?n:0);$("pad").append(b)}
+Object.keys(N).forEach(k=>{const b=document.createElement("button");b.textContent=k;b.setAttribute("aria-pressed",k===niv);
+ b.onclick=()=>{niv=k;[...$("niv").children].forEach(x=>x.setAttribute("aria-pressed",x===b));nouvelle()};$("niv").append(b)});
+$("n").onclick=nouvelle;
+[...$("modes").children].forEach(b=>b.onclick=()=>{mode=b.dataset.m;[...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x===b));dessine()});
+$("v").onclick=()=>{err=new Set(val.map((v,i)=>v>0&&v!==sol[i]?i:-1).filter(i=>i>=0));errN=new Set(notes.flatMap((s,i)=>val[i]===0?[...s].filter(x=>x!==sol[i]).map(x=>i+":"+x):[]));dessine();msg("")};
+$("h").onclick=()=>{if(fini)return;aide=true;
+ const faux=val.findIndex((v,i)=>v>0&&v!==sol[i]);
+ const r=faux<0?indice(val,S,n):{i:faux,txt:"Le chiffre de la case violette est faux : revois ses deux séries."};
+ ind=sel=r.i;msg(r.txt);dessine()};
+addEventListener("keydown",e=>{if(e.key>="1"&&e.key<="9")pose(+e.key);else if(e.key==="Backspace"||e.key==="Delete")pose(0)});
+nouvelle();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>

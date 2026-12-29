@@ -34,24 +34,64 @@ button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
 #pad button.on{background:var(--ink);color:var(--bg)}
 #pad button.bl{background:#a9d8ff;color:#17243d}
 #boite{position:relative}
-#bravo{position:absolute;inset:0;z-index:2;margin:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(200,242,204,.82);border:8px solid #90e09a;border-radius:8px;color:#17243d;font-size:1.4rem;font-weight:700}
+#bravo{position:absolute;inset:0;z-index:2;margin:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(200,242,204,.62);border:8px solid #90e09a;border-radius:8px;color:#17243d;font-size:1.4rem;font-weight:700}
 #bravo[hidden]{display:none}
 #g button.x{background:#000;cursor:default}
 #pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
 #pad button{font-size:1.3rem;padding:10px 0}
 #pad button:disabled{opacity:.3}
 #msg{min-height:3em;margin:8px 0}
+/* habillage */
+:root{--bg:#fff3e0;--ink:#2b2250;--case:#fff;--z0:#ffe58a;--sel:#ff4f7b;--o:#d9cdf0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1538;--ink:#f6f1ff;--case:#322a5c;--z0:#5a4a9e;--sel:#ff6f96;--o:#0d0924}}
+:root[data-theme=dark]{--bg:#1b1538;--ink:#f6f1ff;--case:#322a5c;--z0:#5a4a9e;--sel:#ff6f96;--o:#0d0924}
+body{font-family:Fredoka,"Baloo 2",ui-rounded,system-ui,sans-serif;background:var(--bg)}
+h1{font-size:2.8rem;letter-spacing:4px;color:var(--sel)}
+button{border-radius:14px;box-shadow:0 4px 0 var(--o);font-weight:600;transition:transform .08s}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--o)}
+#niv button[aria-pressed=true],#modes button[aria-pressed=true]{background:#7c3fd6;color:#fff;border-color:transparent}
+#g{gap:3px;padding:3px;background:#1a1232;border-color:#1a1232;border-radius:16px;box-shadow:0 8px 0 var(--o)}
+#g button{border-radius:8px;box-shadow:none}
+#g button.x{background:#1a1232}
+#pad button{font-size:1.6rem;border-radius:16px}
+#v,#h,#n{color:#fff;flex:1}
+#v{background:#12856f;box-shadow:0 4px 0 #0a5446}
+#h{background:#7c3fd6;box-shadow:0 4px 0 #4e2391}
+#n{background:#d9480f;box-shadow:0 4px 0 #8f2f09}
+#msg:not(:empty){background:var(--case);border-radius:14px;padding:12px;border:3px solid #7c3fd6}
+#bravo::before{content:"🎉🏆🎉";position:absolute;top:12%;font-size:2.6rem}
+#bravo:not([hidden]){animation:pop .5s}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html,body{scrollbar-width:none}
+::-webkit-scrollbar{display:none}
+html{background:var(--bg)}
+body{background:none}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='%238f6fe0' fill-opacity='.18' font-family='sans-serif' font-weight='700' font-size='22'><text x='30' y='40' transform='rotate(-14 36 32)'>5</text><text x='120' y='26' transform='rotate(12 126 18)'>2</text><text x='200' y='55' transform='rotate(-8 206 47)'>8</text><text x='66' y='100' transform='rotate(18 72 92)'>9</text><text x='162' y='112' transform='rotate(-18 168 104)'>4</text><text x='224' y='146' transform='rotate(10 230 138)'>1</text><text x='30' y='170' transform='rotate(8 36 162)'>6</text><text x='112' y='190' transform='rotate(-12 118 182)'>3</text><text x='186' y='220' transform='rotate(16 192 212)'>7</text><rect x='76' y='28' width='14' height='14' rx='4'/><rect x='204' y='188' width='14' height='14' rx='4'/><rect x='18' y='108' width='14' height='14' rx='4'/><circle cx='118' cy='82' r='6'/><circle cx='68' cy='222' r='6'/><circle cx='178' cy='16' r='6'/></svg>")}
+#g,#g button.x{background:#1a1232}
+#g{border-color:#1a1232}
+h1{display:flex;justify-content:center;gap:6px;letter-spacing:0;font-size:1.9rem;margin:6px 0 18px}
+h1 span{width:44px;height:48px;display:grid;place-items:center;border-radius:12px;background:var(--c);color:#2b2250;box-shadow:0 5px 0 #0006;transform:rotate(var(--r));animation:saut .5s backwards}
+@keyframes saut{from{transform:translateY(-30px) rotate(0);opacity:0}70%{transform:translateY(4px) rotate(var(--r))}}
+dialog{max-width:320px;border:4px solid #7c3fd6;border-radius:18px;background:var(--case);color:var(--ink);text-align:center;font-weight:600}
+dialog::backdrop{background:#0009}
+#oui{background:#d9480f;color:#fff}
+#pad{grid-template-columns:repeat(10,1fr)}
+#pad button{grid-column:span 2}
+#pad button:nth-child(6){grid-column:2/span 2}
 </style>
 </head>
 <body>
 <main>
-<h1>Sukoji</h1>
+<h1 aria-label="Sukoji"><span aria-hidden="true" style="--c:#ff6f96;--r:-8deg;animation-delay:0.00s">S</span><span aria-hidden="true" style="--c:#ffb347;--r:5deg;animation-delay:0.08s">U</span><span aria-hidden="true" style="--c:#ffe066;--r:-4deg;animation-delay:0.16s">K</span><span aria-hidden="true" style="--c:#7fd8be;--r:7deg;animation-delay:0.24s">O</span><span aria-hidden="true" style="--c:#8ec5ff;--r:-6deg;animation-delay:0.32s">J</span><span aria-hidden="true" style="--c:#c3a6ff;--r:5deg;animation-delay:0.40s">I</span></h1>
 <div class="row" id="niv"></div>
 <div id="boite"><p id="bravo" role="status" hidden></p>
 <div id="g"></div></div>
 <div class="row" id="modes"><button data-m="chiffre" aria-pressed="true">Chiffre</button><button data-m="note" aria-pressed="false">Note</button></div>
 <div id="pad"></div>
 <div class="row"><button id="v">Vérifier</button><button id="h">Indice</button><button id="n">Nouvelle grille</button></div>
+<div class="row"><button id="rz">↺ Réinitialiser la grille</button></div>
+<dialog id="conf" aria-labelledby="ct"><p id="ct">Effacer tous tes chiffres et toutes tes notes sur cette grille ?</p><div class="row"><button id="non" autofocus>Annuler</button><button id="oui">Oui</button></div></dialog>
 <p id="msg" role="status"></p>
 </main>
 <script>
@@ -152,11 +192,23 @@ const msg=t=>$("msg").textContent=t;
 function nouvelle(){
  let g;({n,S,sol,g}=generer(N[niv]));
  val=g;$("bravo").hidden=true;err=new Set();ind=-1;notes=g.map(()=>new Set());errN=new Set();fix=new Set(g.map((v,i)=>v>0?i:-1).filter(i=>i>=0));
- sel=val.indexOf(0);t0=Date.now();fini=false;aide=false;
+ sel=val.indexOf(0);t0=Date.now();ecoule=0;fini=false;aide=false;
  msg("");dessine();
 }
 let err=new Set(),ind=-1,mode="chiffre",notes=[],errN=new Set();
+let ecoule=0;
+const duree=()=>ecoule+Date.now()-t0;
+function garder(){try{localStorage.setItem("sukoji-partie",JSON.stringify({niv,n,S,sol,val,fix:[...fix],notes:notes.map(s=>[...s]),ecoule:duree(),fini,aide}))}catch(e){}}
+function reprendre(){
+ let p;try{p=JSON.parse(localStorage.getItem("sukoji-partie"))}catch(e){}
+ if(!p||p.fini||!N[p.niv])return nouvelle();
+ ({niv,n,S,sol,val,ecoule,fini,aide}=p);fix=new Set(p.fix);notes=p.notes.map(a=>new Set(a));
+ [...$("niv").children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===niv));
+ sel=val.indexOf(0);t0=Date.now();dessine();
+}
+addEventListener("visibilitychange",()=>{if(document.hidden){ecoule=duree();t0=Date.now();garder()}else t0=Date.now()});
 function dessine(){
+ garder();
  const g=$("g");g.innerHTML="";g.style.gridTemplateColumns=`repeat(${n},1fr)`;
  val.forEach((v,i)=>{const b=document.createElement("button");b.textContent=v>0?v:"";
   if(v<0){b.className="x";b.disabled=true;b.setAttribute("aria-label","Case noire")}
@@ -176,7 +228,7 @@ function pose(x){
  if(!x&&!val[sel]){notes[sel].clear();for(const k of[...errN])if(k.startsWith(sel+":"))errN.delete(k)}
  val=val.map((v,i)=>i===sel?x:v);err.delete(sel);ind=-1;
  if(val.every((v,i)=>v===sol[i])){
-  fini=true;const t=Math.round((Date.now()-t0)/1000),r=st[niv]||{n:0};
+  fini=true;const t=Math.round(duree()/1000),r=st[niv]||{n:0};
   r.n++;if(!aide&&(!r.t||t<r.t))r.t=t;st[niv]=r;
   try{localStorage.setItem("sukoji",JSON.stringify(st))}catch(e){}
   
@@ -186,8 +238,18 @@ function pose(x){
 }
 for(let n=1;n<=9;n++){const b=document.createElement("button");b.textContent=n<10?n:"⌫";if(n>9)b.setAttribute("aria-label","Effacer");b.onclick=()=>pose(n<10?n:0);$("pad").append(b)}
 Object.keys(N).forEach(k=>{const b=document.createElement("button");b.textContent=k;b.setAttribute("aria-pressed",k===niv);
- b.onclick=()=>{niv=k;[...$("niv").children].forEach(x=>x.setAttribute("aria-pressed",x===b));nouvelle()};$("niv").append(b)});
-$("n").onclick=nouvelle;
+ b.onclick=()=>{const changer=()=>{niv=k;[...$("niv").children].forEach(x=>x.setAttribute("aria-pressed",x===b));nouvelle()};
+  fini?changer():confirmer(`Passer au niveau ${k} avec une nouvelle grille ? Ton avancement sera perdu.`,changer)};$("niv").append(b)});
+let apres;
+function confirmer(texte,action){$("ct").textContent=texte;apres=action;$("conf").showModal()}
+$("n").onclick=()=>fini?nouvelle():confirmer("Lancer une nouvelle grille ? Ton avancement sera perdu.",nouvelle);
+$("rz").onclick=()=>confirmer("Effacer tous tes chiffres et toutes tes notes sur cette grille ?",reinit);
+$("non").onclick=()=>$("conf").close();
+$("oui").onclick=()=>{$("conf").close();apres()};
+function reinit(){
+ if(fini){fini=false;ecoule=0;t0=Date.now()}
+ val=val.map((v,i)=>fix.has(i)?v:v<0?v:0);notes=val.map(()=>new Set());err=new Set();errN=new Set();ind=-1;sel=val.indexOf(0);
+ $("bravo").hidden=true;msg("");dessine()}
 [...$("modes").children].forEach(b=>b.onclick=()=>{mode=b.dataset.m;[...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x===b));dessine()});
 $("v").onclick=()=>{err=new Set(val.map((v,i)=>v>0&&v!==sol[i]?i:-1).filter(i=>i>=0));errN=new Set(notes.flatMap((s,i)=>val[i]===0?[...s].filter(x=>x!==sol[i]).map(x=>i+":"+x):[]));dessine();msg("")};
 $("h").onclick=()=>{if(fini)return;aide=true;
@@ -195,7 +257,7 @@ $("h").onclick=()=>{if(fini)return;aide=true;
  const r=faux<0?indice(val,S,n):{i:faux,txt:"Le chiffre de la case violette est faux : revois ses deux séries."};
  ind=sel=r.i;msg(r.txt);dessine()};
 addEventListener("keydown",e=>{if(e.key>="1"&&e.key<="9")pose(+e.key);else if(e.key==="Backspace"||e.key==="Delete")pose(0)});
-nouvelle();
+reprendre();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
 </body>

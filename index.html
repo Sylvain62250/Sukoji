@@ -79,6 +79,12 @@ dialog::backdrop{background:#0009}
 #pad{grid-template-columns:repeat(10,1fr)}
 #pad button{grid-column:span 2}
 #pad button:nth-child(6){grid-column:2/span 2}
+#barre{align-items:center;gap:8px;flex-wrap:nowrap}
+#modes{display:flex;gap:6px}
+#tps{font-weight:700;font-size:1.15rem;min-width:3.2em;font-variant-numeric:tabular-nums}
+#pz{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--case);border:4px solid #7c3fd6;border-radius:16px;font-size:1.4rem;font-weight:700}
+#rep{background:#ff6f96;color:#1b1538;font-size:1.3rem;font-weight:700;padding:14px 28px;box-shadow:0 5px 0 #b83a5e}
+#pz[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -86,8 +92,8 @@ dialog::backdrop{background:#0009}
 <h1 aria-label="Sukoji"><span aria-hidden="true" style="--c:#ff6f96;--r:-8deg;animation-delay:0.00s">S</span><span aria-hidden="true" style="--c:#ffb347;--r:5deg;animation-delay:0.08s">U</span><span aria-hidden="true" style="--c:#ffe066;--r:-4deg;animation-delay:0.16s">K</span><span aria-hidden="true" style="--c:#7fd8be;--r:7deg;animation-delay:0.24s">O</span><span aria-hidden="true" style="--c:#8ec5ff;--r:-6deg;animation-delay:0.32s">J</span><span aria-hidden="true" style="--c:#c3a6ff;--r:5deg;animation-delay:0.40s">I</span></h1>
 <div class="row" id="niv"></div>
 <div id="boite"><p id="bravo" role="status" hidden></p>
-<div id="g"></div></div>
-<div class="row" id="modes"><button data-m="chiffre" aria-pressed="true">Chiffre</button><button data-m="note" aria-pressed="false">Note</button></div>
+<div id="g"></div><div id="pz" hidden><p>Le jeu est en pause</p><button id="rep">▶ Reprendre</button></div></div>
+<div class="row" id="barre"><span id="modes"><button data-m="chiffre" aria-pressed="true">Chiffre</button><button data-m="note" aria-pressed="false">Note</button></span><span id="tps" aria-label="Temps">0:00</span><button id="pa">⏸ Pause</button></div>
 <div id="pad"></div>
 <div class="row"><button id="v">Vérifier</button><button id="h">Indice</button><button id="n">Nouvelle grille</button></div>
 <div class="row"><button id="rz">↺ Réinitialiser la grille</button></div>
@@ -192,21 +198,25 @@ const msg=t=>$("msg").textContent=t;
 function nouvelle(){
  let g;({n,S,sol,g}=generer(N[niv]));
  val=g;$("bravo").hidden=true;err=new Set();ind=-1;notes=g.map(()=>new Set());errN=new Set();fix=new Set(g.map((v,i)=>v>0?i:-1).filter(i=>i>=0));
- sel=val.indexOf(0);t0=Date.now();ecoule=0;fini=false;aide=false;
+ sel=val.indexOf(0);t0=Date.now();ecoule=0;fini=false;voile(false);aide=false;
  msg("");dessine();
 }
 let err=new Set(),ind=-1,mode="chiffre",notes=[],errN=new Set();
 let ecoule=0;
-const duree=()=>ecoule+Date.now()-t0;
+let pause=false;
+const duree=()=>pause||fini?ecoule:ecoule+Date.now()-t0;
+function chrono(){const s=duree()/1000|0;$("tps").textContent=`${s/60|0}:${String(s%60).padStart(2,"0")}`}
+function voile(v){pause=v;$("pz").hidden=!v;$("g").inert=v;chrono()}
+function pauser(){if(pause||fini||!sol)return;ecoule=duree();voile(true);garder()}
 function garder(){try{localStorage.setItem("sukoji-partie",JSON.stringify({niv,n,S,sol,val,fix:[...fix],notes:notes.map(s=>[...s]),ecoule:duree(),fini,aide}))}catch(e){}}
 function reprendre(){
  let p;try{p=JSON.parse(localStorage.getItem("sukoji-partie"))}catch(e){}
  if(!p||p.fini||!N[p.niv])return nouvelle();
  ({niv,n,S,sol,val,ecoule,fini,aide}=p);fix=new Set(p.fix);notes=p.notes.map(a=>new Set(a));
  [...$("niv").children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===niv));
- sel=val.indexOf(0);t0=Date.now();dessine();
+ sel=val.indexOf(0);t0=Date.now();dessine();pauser();
 }
-addEventListener("visibilitychange",()=>{if(document.hidden){ecoule=duree();t0=Date.now();garder()}else t0=Date.now()});
+addEventListener("visibilitychange",()=>{if(document.hidden)pauser()});
 function dessine(){
  garder();
  const g=$("g");g.innerHTML="";g.style.gridTemplateColumns=`repeat(${n},1fr)`;
@@ -222,13 +232,13 @@ function dessine(){
  [...$("pad").children].forEach((b,k)=>{const on=val[sel]===k+1;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);const nt=mode==="note"&&val[sel]===0&&notes[sel].has(k+1);b.classList.toggle("bl",nt);if(nt)b.setAttribute("aria-pressed",true)});
 }
 function pose(x){
- if(fini||sel<0||fix.has(sel))return;
+ if(pause||fini||sel<0||fix.has(sel))return;
  if(x&&val[sel]===x)x=0;
  if(mode==="note"&&x){if(val[sel])return;notes[sel].has(x)?notes[sel].delete(x):notes[sel].add(x);errN.delete(sel+":"+x);dessine();return}
  if(!x&&!val[sel]){notes[sel].clear();for(const k of[...errN])if(k.startsWith(sel+":"))errN.delete(k)}
  val=val.map((v,i)=>i===sel?x:v);err.delete(sel);ind=-1;
  if(val.every((v,i)=>v===sol[i])){
-  fini=true;const t=Math.round(duree()/1000),r=st[niv]||{n:0};
+  ecoule=duree();fini=true;const t=Math.round(ecoule/1000),r=st[niv]||{n:0};
   r.n++;if(!aide&&(!r.t||t<r.t))r.t=t;st[niv]=r;
   try{localStorage.setItem("sukoji",JSON.stringify(st))}catch(e){}
   
@@ -244,6 +254,9 @@ let apres;
 function confirmer(texte,action){$("ct").textContent=texte;apres=action;$("conf").showModal()}
 $("n").onclick=()=>fini?nouvelle():confirmer("Lancer une nouvelle grille ? Ton avancement sera perdu.",nouvelle);
 $("rz").onclick=()=>confirmer("Effacer tous tes chiffres et toutes tes notes sur cette grille ?",reinit);
+$("pa").onclick=pauser;
+$("rep").onclick=()=>{t0=Date.now();voile(false)};
+setInterval(chrono,500);
 $("non").onclick=()=>$("conf").close();
 $("oui").onclick=()=>{$("conf").close();apres()};
 function reinit(){
@@ -251,8 +264,8 @@ function reinit(){
  val=val.map((v,i)=>fix.has(i)?v:v<0?v:0);notes=val.map(()=>new Set());err=new Set();errN=new Set();ind=-1;sel=val.indexOf(0);
  $("bravo").hidden=true;msg("");dessine()}
 [...$("modes").children].forEach(b=>b.onclick=()=>{mode=b.dataset.m;[...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x===b));dessine()});
-$("v").onclick=()=>{err=new Set(val.map((v,i)=>v>0&&v!==sol[i]?i:-1).filter(i=>i>=0));errN=new Set(notes.flatMap((s,i)=>val[i]===0?[...s].filter(x=>x!==sol[i]).map(x=>i+":"+x):[]));dessine();msg("")};
-$("h").onclick=()=>{if(fini)return;aide=true;
+$("v").onclick=()=>{if(pause)return;err=new Set(val.map((v,i)=>v>0&&v!==sol[i]?i:-1).filter(i=>i>=0));errN=new Set(notes.flatMap((s,i)=>val[i]===0?[...s].filter(x=>x!==sol[i]).map(x=>i+":"+x):[]));dessine();msg("")};
+$("h").onclick=()=>{if(fini||pause)return;aide=true;
  const faux=val.findIndex((v,i)=>v>0&&v!==sol[i]);
  const r=faux<0?indice(val,S,n):{i:faux,txt:"Le chiffre de la case violette est faux : revois ses deux séries."};
  ind=sel=r.i;msg(r.txt);dessine()};

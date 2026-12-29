@@ -214,9 +214,12 @@ function reprendre(){
  if(!p||p.fini||!N[p.niv])return nouvelle();
  ({niv,n,S,sol,val,ecoule,fini,aide}=p);fix=new Set(p.fix);notes=p.notes.map(a=>new Set(a));
  [...$("niv").children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===niv));
- sel=val.indexOf(0);t0=Date.now();dessine();pauser();
+ sel=val.indexOf(0);t0=Date.now();dessine();if(commencee())pauser();
 }
-addEventListener("visibilitychange",()=>{if(document.hidden)pauser()});
+const commencee=()=>val.some((v,i)=>v>0&&!fix.has(i))||notes.some(s=>s.size);
+addEventListener("visibilitychange",()=>{if(pause||fini)return;
+ if(!document.hidden){t0=Date.now();return}
+ if(commencee())pauser();else{ecoule=duree();t0=Date.now();garder()}});
 function dessine(){
  garder();
  const g=$("g");g.innerHTML="";g.style.gridTemplateColumns=`repeat(${n},1fr)`;

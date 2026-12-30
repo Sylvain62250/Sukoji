@@ -6,7 +6,7 @@
 <title>Sukoji</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#17243d">
+<meta name="theme-color" content="#1b1538">
 <meta name="claude:search" content="Jeu d’entraînement au Sukoji en français, un jeu de nombres croisés. On remplit chaque suite de cases blanches avec les chiffres de 1 à sa longueur, avec trois niveaux de difficulté et des grilles générées à volonté.">
 <style>
 :root{color-scheme:light;--bg:#eef2f7;--ink:#17243d;--case:#fff;--rond:#17243d;--rt:#fff;--z0:#ffd9a8;--z1:#bfe3c6;--z2:#d8cdf4;--sel:#e0482f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -86,6 +86,8 @@ dialog::backdrop{background:#0009}
 #rep{background:#ff6f96;color:#1b1538;font-size:1.3rem;font-weight:700;padding:14px 28px;box-shadow:0 5px 0 #b83a5e}
 #pz[hidden]{display:none}
 :root:root:root{color-scheme:dark;--bg:#1b1538;--ink:#f6f1ff;--case:#322a5c;--rond:#e8edf7;--rt:#131a29;--z0:#5a4a9e;--z1:#285239;--z2:#47396f;--sel:#ff6f96;--o:#0d0924}
+#ok{position:fixed;top:40%;left:50%;transform:translateX(-50%);z-index:5;background:rgba(200,242,204,.6);color:#14532d;border:3px solid #3fbf5a;border-radius:16px;padding:14px 22px;font-size:1.3rem;font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px #0007}
+#ok[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -98,6 +100,7 @@ dialog::backdrop{background:#0009}
 <div id="pad"></div>
 <div class="row"><button id="v">Vérifier</button><button id="h">Indice</button><button id="n">Nouvelle grille</button></div>
 <div class="row"><button id="rz">↺ Réinitialiser la grille</button></div>
+<div id="ok" role="status" hidden>✓ Aucune erreur !</div>
 <dialog id="conf" aria-labelledby="ct"><p id="ct">Effacer tous tes chiffres et toutes tes notes sur cette grille ?</p><div class="row"><button id="non" autofocus>Annuler</button><button id="oui">Oui</button></div></dialog>
 <p id="msg" role="status"></p>
 </main>
@@ -268,7 +271,7 @@ function reinit(){
  val=val.map((v,i)=>fix.has(i)?v:v<0?v:0);notes=val.map(()=>new Set());err=new Set();errN=new Set();ind=-1;sel=val.indexOf(0);
  $("bravo").hidden=true;msg("");dessine()}
 [...$("modes").children].forEach(b=>b.onclick=()=>{mode=b.dataset.m;[...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x===b));dessine()});
-$("v").onclick=()=>{if(pause)return;err=new Set(val.map((v,i)=>v>0&&v!==sol[i]?i:-1).filter(i=>i>=0));errN=new Set(notes.flatMap((s,i)=>val[i]===0?[...s].filter(x=>x!==sol[i]).map(x=>i+":"+x):[]));dessine();msg("")};
+$("v").onclick=()=>{if(pause)return;err=new Set(val.map((v,i)=>v>0&&v!==sol[i]?i:-1).filter(i=>i>=0));errN=new Set(notes.flatMap((s,i)=>val[i]===0?[...s].filter(x=>x!==sol[i]).map(x=>i+":"+x):[]));dessine();msg("");const ok=$("ok");clearTimeout(ok.t);ok.hidden=!!(err.size+errN.size);ok.t=setTimeout(()=>ok.hidden=true,1000)};
 $("h").onclick=()=>{if(fini||pause)return;aide=true;
  const faux=val.findIndex((v,i)=>v>0&&v!==sol[i]);
  const r=faux<0?indice(val,S,n):{i:faux,txt:"Le chiffre de la case violette est faux : revois ses deux séries."};
